@@ -1,0 +1,5 @@
+section,model,params,metric_name,metric_value,time_sec
+3_minigpt,minigpt_v1,1432224,best_val_loss,6.7297,
+3_minigpt,minigpt_v2,3342112,best_val_loss,5.9297,
+5_compare,MoritzLaurer/mDeBERTa-v3-base-mnli-xnli,278811651,accuracy,0.9375,5.4
+5_compare,symanto/xlm-roberta-base-snli-mnli-anli-xnli,278045955,accuracy,0.8125,0.98
