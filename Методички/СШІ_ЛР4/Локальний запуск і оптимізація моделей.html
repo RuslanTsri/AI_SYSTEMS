@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!-- saved from url=(0058)https://fantkolja.github.io/ai-systems-lectures/labs/lab4/ -->
+<html lang="uk"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style>body {transition: opacity ease-in 0.2s; } 
+body[unresolved] {opacity: 0; display: block; overflow: hidden; position: relative; } 
+</style>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Локальний запуск і оптимізація моделей</title>
+<link rel="icon" type="image/svg+xml" href="https://fantkolja.github.io/ai-systems-lectures/assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link rel="stylesheet" href="./Локальний запуск і оптимізація моделей_files/css2">
+<style>
+  :root {
+    --brand:#224a99; --brand-deep:#1c3c7e; --brand-deeper:#142e62;
+    --bg:#ffffff; --card:#f4f6fa; --fg:#2b3440; --dim:#797979; --rule:#dde3ec;
+    --danger:#c0392b; --code-bg:#12203c;
+  }
+  * { box-sizing:border-box; }
+  body {
+    --pad-top:clamp(2.5rem,6vw,5rem); --pad-x:clamp(2.5rem,6vw,5rem);
+    margin:0; padding:var(--pad-top) var(--pad-x); background:var(--bg); color:var(--fg);
+    font:400 1rem/1.5 "Nunito",system-ui,-apple-system,sans-serif;
+  }
+
+  html { scroll-padding-top:4.5rem; }
+  .topnav {
+    position:sticky; top:0; z-index:20;
+    margin:calc(-1 * var(--pad-top)) calc(-1 * var(--pad-x)) 2rem;
+    padding:0 var(--pad-x);
+    background:rgba(255,255,255,.94); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--rule);
+  }
+  .topnav-inner {
+    max-width:62rem; margin:0 auto; min-height:3.4rem;
+    display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+  }
+  .topnav-home { font-weight:800; color:var(--brand); text-decoration:none; }
+  .topnav-links { display:flex; gap:.25rem; overflow-x:auto; }
+  .topnav-links a {
+    padding:.35rem .7rem; border-radius:6px; white-space:nowrap;
+    color:var(--fg); text-decoration:none; font-weight:600; font-size:.92rem;
+  }
+  .topnav-links a:hover { background:var(--card); color:var(--brand); }
+  .topnav-links a.active { background:var(--brand); color:#fff; }
+  .crumbs { color:var(--dim); font-size:.88rem; margin:0 0 1.2rem; display:flex; flex-wrap:wrap; gap:.45rem; }
+  .crumbs a { color:var(--brand); text-decoration:none; }
+  .crumbs a:hover { text-decoration:underline; }
+  .pager { display:flex; justify-content:space-between; gap:1rem; margin-top:2.5rem; flex-wrap:wrap; }
+  .pager a { color:var(--brand); font-weight:600; text-decoration:none; }
+  .pager a:hover { text-decoration:underline; }
+  main { max-width:52rem; margin:0 auto; }
+  .deadline { color:var(--danger); font-weight:700; margin:0 0 1.5rem; }
+  .back { display:inline-block; margin-top:2.5rem; color:var(--brand); font-weight:600; text-decoration:none; }
+  .back:hover { text-decoration:underline; }
+
+  .md-body { line-height:1.65; }
+  .md-body h1, .md-body h2, .md-body h3 { color:var(--brand); font-weight:800; letter-spacing:-.01em; }
+  .md-body h1 { font-size:clamp(1.6rem,3.6vw,2.1rem); margin:0 0 .8rem; }
+  .md-body h2 { font-size:1.4rem; margin:2.4rem 0 .9rem; padding-top:1.2rem; border-top:1px solid var(--rule); }
+  .md-body h2:first-of-type { border-top:none; padding-top:0; margin-top:1.2rem; }
+  .md-body h3 { font-size:1.12rem; margin:1.6rem 0 .5rem; }
+  .md-body p, .md-body ul, .md-body ol { margin:0 0 1rem; }
+  .md-body ul, .md-body ol { padding-left:1.4rem; }
+  .md-body li { margin:.25rem 0; }
+  .md-body li > p { margin:0 0 .4rem; }
+  .md-body strong { color:var(--brand-deep); }
+  .md-body a { color:var(--brand); }
+  .md-body hr { border:none; border-top:1px solid var(--rule); margin:2rem 0; }
+  .md-body blockquote {
+    margin:0 0 1rem; padding:.6rem 1rem; background:var(--card);
+    border-left:3px solid var(--brand); border-radius:0 6px 6px 0;
+  }
+  .md-body blockquote p:last-child { margin-bottom:0; }
+  .md-body code {
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.88em; background:var(--card); padding:.15em .4em; border-radius:4px;
+  }
+  .md-body pre {
+    background:var(--code-bg); color:#dbe4f2; padding:1rem 1.1rem; border-radius:8px;
+    overflow-x:auto; margin:0 0 1.2rem;
+  }
+  .md-body pre code { background:none; padding:0; color:inherit; font-size:.85em; }
+  .md-body table { width:100%; border-collapse:collapse; margin:0 0 1.3rem; font-size:.92rem; }
+  .md-body th, .md-body td { border:1px solid var(--rule); padding:.55rem .75rem; text-align:left; vertical-align:top; }
+  .md-body th { background:var(--card); font-weight:700; }
+
+  .md-body + h2, .files-section h2 {
+    font-size:.78rem; text-transform:uppercase; letter-spacing:.12em;
+    color:var(--dim); font-weight:700; margin:2.5rem 0 1rem;
+  }
+  ul.files { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.7rem; }
+  ul.files a {
+    display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    padding:.9rem 1.1rem; background:var(--card); border:1px solid var(--rule);
+    border-radius:8px; text-decoration:none; color:inherit;
+    transition:border-color .15s, transform .15s;
+  }
+  ul.files a:hover { border-color:var(--brand); transform:translateX(2px); }
+  .fname { font-weight:600; word-break:break-all; }
+  .fsize { color:var(--dim); font-size:.85rem; white-space:nowrap; }
+</style>
+</head>
+<body>
+<nav class="topnav"><div class="topnav-inner">
+  <a class="topnav-home" href="https://fantkolja.github.io/ai-systems-lectures/">Системи штучного інтелекту</a>
+  <div class="topnav-links"><a href="https://fantkolja.github.io/ai-systems-lectures/#lectures">Лекції</a><a href="https://fantkolja.github.io/ai-systems-lectures/#labs" class="active">Лабораторні</a><a href="https://fantkolja.github.io/ai-systems-lectures/#mkrs">МКР</a><a href="https://fantkolja.github.io/ai-systems-lectures/#surveys">Опитування</a><a href="https://fantkolja.github.io/ai-systems-lectures/#reference">Довідка</a></div>
+</div></nav>
+<main>
+<p class="crumbs"><a href="https://fantkolja.github.io/ai-systems-lectures/">Головна</a><span>›</span><a href="https://fantkolja.github.io/ai-systems-lectures/#labs">Лабораторні</a><span>›</span>Локальний запуск і оптимізація моделей</p>
+<div class="md-body"><h1>Лабораторна 4. Локальний запуск і оптимізація моделей</h1><p class="deadline">Дедлайн: 14.11.2026</p>
+<p>У цій лабораторній роботі ви запускатимете відкриті мовні моделі локально, без хмарних API: розберетеся, чим відрізняються різні версії однієї моделі, як міряти швидкість, памʼять і якість і як квантизація змінює ці показники.</p>
+<p>Усі демо-матеріали лекції 5 зібрано в архів <strong><code>05-local-models-demo.zip</code></strong> — посилання «Демо-матеріали (zip)» є в картці лекції на головній сторінці курсу. В архіві: демо-ноутбук <code>local_models_demo.ipynb</code>, скрипти <code>bench.py</code> і <code>stream_demo.py</code> та тека <code>web/</code> з вебсторінками <code>chat.html</code> і <code>bench.html</code>.</p>
+<h2>Матеріали</h2>
+<ul>
+<li><a href="https://docs.ollama.com/">Ollama — документація</a></li>
+<li><a href="https://docs.ollama.com/api/openai-compatibility">Ollama — OpenAI-сумісний API</a></li>
+<li><a href="https://handbook.modular.com/getting-started/calculating-gpu-memory-for-llms/">Modular LLM Handbook — Calculating GPU memory for LLMs</a></li>
+<li><a href="https://martinalderson.com/posts/local-llm-speed-calculator/">Martin Alderson — Local LLM speed calculator</a></li>
+<li><a href="https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization">Maarten Grootendorst — A Visual Guide to Quantization</a></li>
+<li><a href="https://huggingface.co/learn/llm-course/en/chapter6/1">Hugging Face LLM Course — Chapter 6: The Tokenizers library</a></li>
+<li><a href="https://github.com/ggml-org/llama.cpp/tree/master/tools/server">llama.cpp — llama-server</a></li>
+<li><a href="https://lmstudio.ai/docs/app">LM Studio — документація</a></li>
+<li><a href="https://ollama.com/library">Ollama — каталог моделей</a> і <a href="https://huggingface.co/models?library=gguf">моделі у форматі GGUF на Hugging Face</a></li>
+</ul>
+<h2>0. Опрацюйте демо-ноутбук лекції 5</h2>
+<p>Прогляньте пояснення і запустіть усі клітинки демо-ноутбука в Google Colab.</p>
+<p>Після цього дайте відповідь на запитання нижче.</p>
+<h3>0.1. Теоретичні питання (відповіді на питання потрібно написати у демо-ноутбуці)</h3>
+<ol>
+<li>У розділі 1.5 демо модель помиляється, рахуючи літеру «р» у слові «трансформер», — причому і без міркувань, і з ними. Поясніть, чому. Підтвердіть пояснення кодом.</li>
+<li>Як у розділі 2.4 демо змінюються перплексія й метрики перекладу від fp16 до int2? Між якими варіантами стрибок найбільший?</li>
+<li>Чи однаково зростає перплексія для англійської й української? Порівняйте з висновком зі слайду «Де може просідати якість при квантизації».</li>
+<li>Чи збігається ваш вибір у сліпому порівнянні (розділ 2.5 демо) з тим, що показали автоматичні метрики? Чи помітили ви різницю там, де метрики майже не змінилися, — або навпаки?</li>
+<li>Знайдіть у таблиці перекладів (розділ 2.4 демо) правильний переклад, який відрізняється від еталона словами. Як на нього реагують BLEU і chrF?</li>
+<li>У скільки разів зменшилася памʼять у таблиці розділу 2.4 демо і чому не рівно вдвічі, вчетверо й увосьмеро? Чи стала генерація швидшою?</li>
+<li>Чому Base-модель у розділі 1.2 відповідає на питання новими питаннями? Сформулюйте промпт так, щоб Base-модель усе ж дала відповідь. Наведіть код і результат.</li>
+<li>Скільки токенів і часу забрали міркування в розділі 1.4 порівняно з відповіддю без міркувань? Чому модель міркує англійською, хоча питання українською?</li>
+<li>Знайдіть задачу, на якій режим міркування дає правильну відповідь, а без нього модель помиляється. Наведіть промпт і обидві відповіді.</li>
+<li>У функціях <code>generate_raw</code> і <code>chat</code> (розділ 1.1) стоять <code>temperature: 0</code> і <code>seed: 1</code>. Навіщо?</li>
+<li>Чому в секції 2 використовуємо fp16, а не bf16? Що показує <code>torch.cuda.get_device_capability()</code> на T4 і як це з цим повʼязано?</li>
+<li>Скільки параметрів у моделі з розділу 2.1 і скільки памʼяті має займати її fp16-версія за формулою з лекції? Порівняйте з «памʼяттю моделі» в таблиці розділу 2.4.</li>
+<li>Що таке перплексія (розділ 2.2) і чому її не можна порівнювати між англійською й українською? Порахуйте перплексію fp16-моделі на випадковому наборі слів замість осмисленого тексту й поясніть результат.</li>
+<li>Чому «пік VRAM» у таблиці розділу 2.4 більший за «памʼять моделі»? Що ще, крім ваг, займає памʼять під час генерації?</li>
+<li>Скільки разів у сліпому порівнянні (розділ 2.5) ви обрали fp16, int4 чи «однаково»? Наскільки впевнено можна робити висновки з 5 порівнянь і скільки їх знадобилося б для надійного висновку?</li>
+<li>Як саме «ламається» модель у int2 (розділ 2.6)? Опишіть типові помилки у відповідях. Чи помітні їхні ознаки вже в int4?</li>
+<li>Повторіть секцію 2 з меншою моделлю (наприклад, <code>Qwen/Qwen3-1.7B</code>). Чи сильніше квантизація бʼє по меншій моделі? Порівняйте перплексію й chrF з результатами для 4B.</li>
+<li>Поясніть принцип параметру <code>OLLAMA_NUM_PARALLEL</code> в ollama з демо?</li>
+<li>Чому майже всі сучасні моделі зберігаються в bf16?</li>
+<li>Для чого всі рантайми моделей слідують протоколу OpenAI? Як це повʼязано з ChatGPT?</li>
+</ol>
+<hr>
+<h2>1. Локальна модель і власний застосунок</h2>
+<p>Спершу підберіть модель і рантайм під <strong>своє</strong> залізо й заміряйте їх скриптами-тестами з демо-матеріалів, потім зробіть на цій моделі власний застосунок. Залізо в усіх різне, і це нормально: правильна відповідь у кожного своя. Якщо ваш компʼютер слабкий, оберіть малу модель — важливо, щоб вибір був обґрунтований розрахунком.</p>
+<h3>1.0. Що потрібно встановити</h3>
+<ul>
+<li><strong>Рантайм</strong>, що віддає OpenAI-сумісний API: <a href="https://ollama.com/download">Ollama</a>, <a href="https://github.com/ggml-org/llama.cpp/tree/master/tools/server">llama.cpp (llama-server)</a>, <a href="https://lmstudio.ai/">LM Studio</a> або інший — на ваш вибір.</li>
+<li><strong>Інструмент для вимірювань</strong> (розділи 1.4–1.5) — одне з двох:<ul>
+<li><strong>скрипт <code>bench.py</code></strong> з архіву демо-матеріалів лекції 5. Йому потрібні <strong>Python</strong> 3.10 або новіший, менеджер пакетів <strong>pip</strong> або <strong>uv</strong> і пакет <code>openai</code>:<ul>
+<li>з pip — <code>pip install openai</code>, потім <code>python bench.py ...</code>;</li>
+<li>з uv — <code>uv run --with openai python bench.py ...</code>;</li>
+</ul>
+</li>
+<li><strong>сторінка <code>web/bench.html</code></strong> з того самого архіву — працює в браузері без Python, але показує навантаження лише до ~6 паралельних клієнтів.</li>
+</ul>
+</li>
+<li><strong>Мова для застосунку</strong> (розділ 1.6) — будь-яка. OpenAI-сумісний API — це звичайні HTTP-запити з JSON, тож клієнт можна написати на JavaScript у браузері, Python, Go, Java чи іншій мові — з офіційною бібліотекою OpenAI для цієї мови або взагалі без бібліотеки. В лекції і в інструкціях до цієї лаби використовується Python, але <em>Ви можете обрати іншу мову, і переписати відповідні скрипти на обрану мову програмування</em>.</li>
+</ul>
+<h3>1.1. Залізо</h3>
+<p>Дізнайтеся характеристики свого компʼютера й запишіть їх таблицею, вказавши, звідки взяли кожне значення:</p>
+<ul>
+<li>процесор і обсяг оперативної памʼяті (RAM);</li>
+<li>відеокарта й обсяг відеопамʼяті (VRAM), якщо вона є;</li>
+<li>пропускна здатність памʼяті, з якої модель читатиме ваги (RAM або VRAM), — зазвичай її беруть зі специфікації процесора чи відеокарти.</li>
+</ul>
+<h3>1.2. Розрахунок</h3>
+<p>За формулами з лекції 5 (блок «Бюджет заліза») оцініть:</p>
+<ul>
+<li>які моделі й у якій квантизації вмістяться у вашу памʼять — з урахуванням KV-кешу для потрібної вам довжини контексту й запасу на рантайм;</li>
+<li>яку стелю швидкості генерації (tokens/s) можна очікувати для обраної моделі.</li>
+</ul>
+<h3>1.3. Вибір моделі й рантайму</h3>
+<p>На основі розрахунку оберіть модель, її квантизацію й рантайм (див. слайд «Як обрати рантайм» у лекції 5). Коротко поясніть вибір: розмір, формат під ваш рантайм, Instruct чи ні, чи потрібен режим міркування.</p>
+<h3>1.4. Вимірювання</h3>
+<p>Запустіть обрану модель у рантаймі й заміряйте її скриптом <code>bench.py</code> з міткою <code>before</code>, вказавши адресу рантайму й назву моделі, наприклад:</p>
+<pre><code>python bench.py --base-url http://localhost:11434/v1 --model &lt;ваша-модель&gt; --label before
+</code></pre>
+<p>Результати дописуються у <code>bench_results.csv</code>. Для невеликої кількості паралельних клієнтів (до ~6) те саме можна зробити в браузері — сторінкою <code>web/bench.html</code> з архіву демо-матеріалів лекції 5, вона зберігає CSV з тими самими колонками. Порівняйте виміряну швидкість генерації з вашим прогнозом із 1.2 і поясніть різницю. Якщо модель міркує перед відповіддю, скрипт про це попередить — тоді додайте <code>--reasoning-effort none</code>.</p>
+<p>Окремо перевірте <strong>якість</strong>: складіть 10 власних промптів, типових для задач, які ви плануєте розвʼязувати у своєму застосунку, і збережіть відповіді моделі. Отримати їх можна сторінкою <code>web/chat.html</code> чи скриптом <code>stream_demo.py</code> з архіву демо-матеріалів або чатом самого рантайму.</p>
+<h3>1.5. Оптимізація</h3>
+<p>Спробуйте покращити результат: інша квантизація, менша або MoE-модель, інший рантайм чи його налаштування. Повторіть вимірювання з міткою <code>after</code> і порівняйте обидва запуски з <code>bench_results.csv</code>. На тих самих 10 промптах перевірте, чи не погіршилася якість відповідей. Модель, яка вийшла найкращою, використайте у своєму застосунку.</p>
+<p>Звеніть увагу, що, наприклад, у випадку з Ollama Ви можете використовувати не лише їх стандартні моделі, а й завантажувати свої (напр. з HuggingFace чи Kaggle) й <a href="https://docs.ollama.com/import">імпортувати в Ollama</a>.</p>
+<h3>1.6. Власний застосунок</h3>
+<p>Зробіть застосунок, який працює з вашою локальною моделлю. Це може бути простий чат, а може щось цікавіше під конкретну задачу — наприклад, помічник, який перетворює нотатки з пари на картки для повторення, аналізатор логів, генератор тестів до коду чи асистент, що перевіряє резюме під вакансію. Ідея — на ваш вибір.</p>
+<p>Мінімальні вимоги:</p>
+<ul>
+<li><strong>Локальна модель</strong> через рантайм з OpenAI-сумісним API.</li>
+<li><strong>Інтерфейс — будь-який:</strong> вебсторінка, десктопний застосунок, бот, CLI тощо. Мова й фреймворки — на ваш вибір.</li>
+<li><strong>Параметри генерації обґрунтовані.</strong> Поясніть, які temperature, ліміт токенів відповіді й довжину контексту ви обрали і чому. Ліміт токенів обовʼязковий: без нього мала модель може зациклитися й генерувати безкінечно.</li>
+<li><strong>Користувач розуміє, що відбувається:</strong> відповідь показується стрімінгом або є індикатор очікування; зрозумілі повідомлення про помилки — сервер не запущено, таймаут, модель повернула некоректну відповідь.</li>
+<li><strong>Інструкція запуску</strong> — на початку коду або в <code>README.md</code> у теці застосунку: що встановити, яку модель завантажити, як запустити.</li>
+</ul>
+<p>Якщо робите щось цікавіше за простий чат, можна використати будь-які прийоми: системний промпт під задачу, приклади в промпті (few-shot), структуровану відповідь у JSON, ланцюжок із кількох запитів, роботу з файлами користувача, пошук по документах (RAG), виклик інструментів.</p>
+<p>Окремий бекенд не обовʼязковий: рантайм уже є HTTP-сервером, тож вебзастосунком може бути навіть одна HTML-сторінка з JavaScript. Приклад такої сторінки — <code>web/chat.html</code> з архіву демо-матеріалів лекції 5; на неї можна спиратися, але застосунок має бути вашою роботою.</p>
+<h3>1.7. Перевірка та демонстрація</h3>
+<ul>
+<li>Складіть <strong>5–10 тестових сценаріїв</strong>, типових для вашого застосунку, — разом зі складними й крайовими випадками. Для кожного опишіть, що вважається правильним результатом, і чи впорався застосунок.</li>
+<li>Опишіть <strong>хоча б одну ситуацію, де модель помилилася</strong>, і що ви зробили (змінили промпт, параметри, модель) — або чому не вдалося виправити.</li>
+<li>Додайте <strong>відео</strong> і за потреби <strong>скріншоти</strong> роботи застосунку в теку <code>demo/</code> всередині теки застосунку.</li>
+</ul>
+<h3>1.8. Мій звіт:</h3>
+<ul>
+<li><strong>Залізо:</strong> ...</li>
+<li><strong>Розрахунок:</strong> ...</li>
+<li><strong>Обрана модель, квантизація й рантайм і чому:</strong> ...</li>
+<li><strong>Вимірювання до оптимізації:</strong> ...</li>
+<li><strong>Оптимізація і вимірювання після:</strong> ...</li>
+<li><strong>Застосунок — що робить і як працює, параметри генерації:</strong> ...</li>
+<li><strong>Тестові сценарії й результати:</strong> ...</li>
+<li><strong>Висновок:</strong> ...</li>
+</ul>
+<hr>
+<h3>Як здавати лабу</h3>
+<p>У <a href="https://forms.gle/dgZ1PpMeSkGKbzkPA">форму</a> здати посилання на <strong>публічний</strong> репозиторій, який містить:</p>
+<ol>
+<li><strong>Демо-ноутбук з усіма виконаними пунктами</strong>. Відповіді до 0.1. і звіт до 1.8. додайте новими секціями до демо-ноутбуку.</li>
+<li><strong>Результати вимірювань</strong> — <code>bench_results.csv</code>.</li>
+<li><strong>Файли з кодом застосунку</strong> з розділів секції 1, також додайте md файл з інструкціями щодо запуску.</li>
+<li><strong>Відео</strong> і за потреби <strong>скріншоти</strong>.</li>
+<li>Структура файлів на репозиторії, <strong>точно дотримуйтесь, інакше не зарахується лаба</strong>:</li>
+</ol>
+<pre><code>/lab4/local_models_demo.ipynb
+/lab4/app/*
+/lab4/demo/*
+/lab4/bench_results.csv
+</code></pre>
+</div>
+<nav class="pager"><a href="https://fantkolja.github.io/ai-systems-lectures/labs/lab3/">← Лабораторна робота 3</a><a href="https://fantkolja.github.io/ai-systems-lectures/labs/lab5/">Лабораторна робота 5 →</a></nav>
+</main>
+
+
+</body></html>

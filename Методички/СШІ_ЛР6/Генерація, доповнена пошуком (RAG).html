@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<!-- saved from url=(0058)https://fantkolja.github.io/ai-systems-lectures/labs/lab6/ -->
+<html lang="uk"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style>body {transition: opacity ease-in 0.2s; } 
+body[unresolved] {opacity: 0; display: block; overflow: hidden; position: relative; } 
+</style>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генерація, доповнена пошуком (RAG)</title>
+<link rel="icon" type="image/svg+xml" href="https://fantkolja.github.io/ai-systems-lectures/assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link rel="stylesheet" href="./Генерація, доповнена пошуком (RAG)_files/css2">
+<style>
+  :root {
+    --brand:#224a99; --brand-deep:#1c3c7e; --brand-deeper:#142e62;
+    --bg:#ffffff; --card:#f4f6fa; --fg:#2b3440; --dim:#797979; --rule:#dde3ec;
+    --danger:#c0392b; --code-bg:#12203c;
+  }
+  * { box-sizing:border-box; }
+  body {
+    --pad-top:clamp(2.5rem,6vw,5rem); --pad-x:clamp(2.5rem,6vw,5rem);
+    margin:0; padding:var(--pad-top) var(--pad-x); background:var(--bg); color:var(--fg);
+    font:400 1rem/1.5 "Nunito",system-ui,-apple-system,sans-serif;
+  }
+
+  html { scroll-padding-top:4.5rem; }
+  .topnav {
+    position:sticky; top:0; z-index:20;
+    margin:calc(-1 * var(--pad-top)) calc(-1 * var(--pad-x)) 2rem;
+    padding:0 var(--pad-x);
+    background:rgba(255,255,255,.94); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--rule);
+  }
+  .topnav-inner {
+    max-width:62rem; margin:0 auto; min-height:3.4rem;
+    display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+  }
+  .topnav-home { font-weight:800; color:var(--brand); text-decoration:none; }
+  .topnav-links { display:flex; gap:.25rem; overflow-x:auto; }
+  .topnav-links a {
+    padding:.35rem .7rem; border-radius:6px; white-space:nowrap;
+    color:var(--fg); text-decoration:none; font-weight:600; font-size:.92rem;
+  }
+  .topnav-links a:hover { background:var(--card); color:var(--brand); }
+  .topnav-links a.active { background:var(--brand); color:#fff; }
+  .crumbs { color:var(--dim); font-size:.88rem; margin:0 0 1.2rem; display:flex; flex-wrap:wrap; gap:.45rem; }
+  .crumbs a { color:var(--brand); text-decoration:none; }
+  .crumbs a:hover { text-decoration:underline; }
+  .pager { display:flex; justify-content:space-between; gap:1rem; margin-top:2.5rem; flex-wrap:wrap; }
+  .pager a { color:var(--brand); font-weight:600; text-decoration:none; }
+  .pager a:hover { text-decoration:underline; }
+  main { max-width:52rem; margin:0 auto; }
+  .deadline { color:var(--danger); font-weight:700; margin:0 0 1.5rem; }
+  .back { display:inline-block; margin-top:2.5rem; color:var(--brand); font-weight:600; text-decoration:none; }
+  .back:hover { text-decoration:underline; }
+
+  .md-body { line-height:1.65; }
+  .md-body h1, .md-body h2, .md-body h3 { color:var(--brand); font-weight:800; letter-spacing:-.01em; }
+  .md-body h1 { font-size:clamp(1.6rem,3.6vw,2.1rem); margin:0 0 .8rem; }
+  .md-body h2 { font-size:1.4rem; margin:2.4rem 0 .9rem; padding-top:1.2rem; border-top:1px solid var(--rule); }
+  .md-body h2:first-of-type { border-top:none; padding-top:0; margin-top:1.2rem; }
+  .md-body h3 { font-size:1.12rem; margin:1.6rem 0 .5rem; }
+  .md-body p, .md-body ul, .md-body ol { margin:0 0 1rem; }
+  .md-body ul, .md-body ol { padding-left:1.4rem; }
+  .md-body li { margin:.25rem 0; }
+  .md-body li > p { margin:0 0 .4rem; }
+  .md-body strong { color:var(--brand-deep); }
+  .md-body a { color:var(--brand); }
+  .md-body hr { border:none; border-top:1px solid var(--rule); margin:2rem 0; }
+  .md-body blockquote {
+    margin:0 0 1rem; padding:.6rem 1rem; background:var(--card);
+    border-left:3px solid var(--brand); border-radius:0 6px 6px 0;
+  }
+  .md-body blockquote p:last-child { margin-bottom:0; }
+  .md-body code {
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.88em; background:var(--card); padding:.15em .4em; border-radius:4px;
+  }
+  .md-body pre {
+    background:var(--code-bg); color:#dbe4f2; padding:1rem 1.1rem; border-radius:8px;
+    overflow-x:auto; margin:0 0 1.2rem;
+  }
+  .md-body pre code { background:none; padding:0; color:inherit; font-size:.85em; }
+  .md-body table { width:100%; border-collapse:collapse; margin:0 0 1.3rem; font-size:.92rem; }
+  .md-body th, .md-body td { border:1px solid var(--rule); padding:.55rem .75rem; text-align:left; vertical-align:top; }
+  .md-body th { background:var(--card); font-weight:700; }
+
+  .md-body + h2, .files-section h2 {
+    font-size:.78rem; text-transform:uppercase; letter-spacing:.12em;
+    color:var(--dim); font-weight:700; margin:2.5rem 0 1rem;
+  }
+  ul.files { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.7rem; }
+  ul.files a {
+    display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    padding:.9rem 1.1rem; background:var(--card); border:1px solid var(--rule);
+    border-radius:8px; text-decoration:none; color:inherit;
+    transition:border-color .15s, transform .15s;
+  }
+  ul.files a:hover { border-color:var(--brand); transform:translateX(2px); }
+  .fname { font-weight:600; word-break:break-all; }
+  .fsize { color:var(--dim); font-size:.85rem; white-space:nowrap; }
+</style>
+</head>
+<body>
+<nav class="topnav"><div class="topnav-inner">
+  <a class="topnav-home" href="https://fantkolja.github.io/ai-systems-lectures/">Системи штучного інтелекту</a>
+  <div class="topnav-links"><a href="https://fantkolja.github.io/ai-systems-lectures/#lectures">Лекції</a><a href="https://fantkolja.github.io/ai-systems-lectures/#labs" class="active">Лабораторні</a><a href="https://fantkolja.github.io/ai-systems-lectures/#mkrs">МКР</a><a href="https://fantkolja.github.io/ai-systems-lectures/#surveys">Опитування</a><a href="https://fantkolja.github.io/ai-systems-lectures/#reference">Довідка</a></div>
+</div></nav>
+<main>
+<p class="crumbs"><a href="https://fantkolja.github.io/ai-systems-lectures/">Головна</a><span>›</span><a href="https://fantkolja.github.io/ai-systems-lectures/#labs">Лабораторні</a><span>›</span>Генерація, доповнена пошуком (RAG)</p>
+<div class="md-body"><h1>Лабораторна 6. Генерація, доповнена пошуком (RAG)</h1><p class="deadline">Дедлайн: 12.12.2026</p>
+<p>У цій лабораторній роботі ви ознайомитеся з ембедингами, векторним пошуком і побудовою RAG-системи, а потім побудуєте власну RAG-систему над обраним корпусом документів і оціните її на власному наборі питань.</p>
+<p>Усі демо-матеріали лекції 7 зібрано в архів <strong><code>07-rag-demo.zip</code></strong> — посилання «Демо-матеріали (zip)» є в картці лекції на головній сторінці курсу. В архіві три демо-ноутбуки: <code>01_embeddings.ipynb</code>, <code>02_rag_from_scratch.ipynb</code> і <code>03_rag_langchain_eval.ipynb</code>.</p>
+<h2>Матеріали</h2>
+<ul>
+<li><a href="https://sbert.net/">Sentence Transformers — документація</a> — обчислення ембедингів, промпти для запитів і документів, cross-encoder для переранжування.</li>
+<li><a href="https://huggingface.co/spaces/mteb/leaderboard">MTEB Leaderboard</a> — порівняння моделей ембедингів, зокрема для української мови.</li>
+<li><a href="https://python.langchain.com/docs/tutorials/rag/">LangChain — Build a Retrieval Augmented Generation (RAG) App</a> — покроковий туторіал з RAG на LangChain.</li>
+<li><a href="https://huggingface.co/learn/cookbook/advanced_rag">Hugging Face Cookbook — Advanced RAG</a> — RAG на відкритих моделях: розбиття, переранжування, оцінювання.</li>
+<li><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic — Introducing Contextual Retrieval</a> — контекст для фрагментів, гібридний пошук і переранжування з вимірюваннями.</li>
+<li><a href="https://docs.ragas.io/">RAGAS</a> — бібліотека для оцінювання RAG-систем.</li>
+</ul>
+<h2>0. Опрацюйте демо-ноутбуки лекції 7</h2>
+<p>Прогляньте пояснення і запустіть усі клітинки демо-ноутбуків в Google Colab.</p>
+<p>Після цього дайте відповідь на запитання нижче.</p>
+<h3>0.1. Теоретичні питання (відповіді на питання потрібно написати у відповідних демо-ноутбуках)</h3>
+<ol>
+<li>Чому ми можемо рахувати матрицю подібностей за допомогою <code>similarity = embeddings @ embeddings.T</code> без виклику спеціалізованих методів підрахунку косинусної подібності?</li>
+<li>Як довго виконувалися клітинки ноутбуку <code>01_embeddings</code>? Чи були проблеми з запуском, які?</li>
+<li>Що позначають два числа, які виводяться після завантаження моделі в розділі 1 «Модель ембедингів»? Що станеться з текстом, довшим за максимальну довжину?</li>
+<li>Чому в розділі «Косинусна подібність на простих векторах» вектор $e = (6, 2)$ має косинусну подібність 1 з вектором $a = (3, 1)$, хоча вони мають різну довжину? Чому для порівняння текстів це корисна властивість?</li>
+<li>Додайте до матриці подібності в розділі 4 ще три власні речення: перефразування одного з наявних речень, речення зі спільним словом, але іншим змістом, і заперечення одного з наявних речень. Прокоментуйте отримані значення подібності.</li>
+<li>Яким чином модель <code>Qwen/Qwen3-Embedding-0.6B</code> саботує проведення dance-battle в "Житомирській політехніці"? Як думаєте, чи зможете Ви підібрати ембедингову модель, яка буде притримуватися іншої думки?</li>
+<li>У розділі 5 «Тексти на площині» ембединги проєктують на площину методом головних компонент (PCA). Чому речення однієї теми групуються разом, хоча проєкція втрачає більшу частину інформації? Чи можна за відстанню між точками на графіку судити про справжню подібність текстів?</li>
+<li>Порівняйте дві матриці подібності в розділі 6 «Запит і документ кодуються по-різному». Що змінює інструкція, яку модель додає до запиту?</li>
+<li>Поставте в розділі 8 «Пошук вручну» три власні питання до документів університету. Чи потрапив правильний документ до трьох найближчих фрагментів? Порівняйте подібність найкращого фрагмента з подібністю для питання, на яке в документах немає відповіді.</li>
+<li>Чому дописування назви документа на початок фрагмента (розділ 9) покращує пошук? Знайдіть приклад фрагмента, який без назви документа втрачає зміст.</li>
+<li>Як довго виконувалися клітинки ноутбуку <code>02_rag_from_scratch</code>? Чи були проблеми з запуском, які?</li>
+<li>Порівняйте фрагменти фіксованої довжини й фрагменти за реченнями в розділі 2. Який вид розбиття Ви вважаєте зручнішим для перевірки джерела відповіді і чому?</li>
+<li>Скільки фрагментів вийшло для кожного способу розбиття в розділі 2? Прокоментуйте результати порівняння двох способів на наборі питань у розділі 3: чому девʼяти питань замало для висновку?</li>
+<li>Для чого генерація в розділі 4 виконується з параметром <code>do_sample=False</code>? Що зміниться, якщо ввімкнути семплювання?</li>
+<li>Що відповіла модель на питання про оплату гуртожитку без документів (розділ 4)? Як називається таке явище і чому воно виникає?</li>
+<li>Прокоментуйте промпт, який отримує модель (розділ 5): з яких частин він складається і навіщо потрібна кожна з них?</li>
+<li>Поставте кілька питань функції <code>rag()</code> з параметром <code>k=1</code> і <code>k=15</code>. Як змінюються відповіді й довжина промпту? Яке значення <code>k</code> Ви обрали б і чому?</li>
+<li>Приберіть із системної інструкції правило про відмову й повторно поставте питання про вартість обіду в їдальні. Як змінилася відповідь і чому?</li>
+<li>Чому навіть після фільтрації застарілих документів у розділі 7 відповідь про шифр спеціальності може залишитися неправильною? Хто і як має виправляти таку помилку?</li>
+<li>Як працює інʼєкція промпту в розділі 8? Чому інструкції в системному промпті недостатньо для захисту? Запропонуйте два інші способи захисту.</li>
+<li>Як довго виконувалися клітинки ноутбуку <code>03_rag_langchain_eval</code>? Чи були проблеми з запуском, які?</li>
+<li>Чим <code>RecursiveCharacterTextSplitter</code> (розділ 2) відрізняється від розбиття за реченнями з демо 2? Для чого задано параметр <code>keep_separator="end"</code>?</li>
+<li>Чому у розділі 3 для FAISS обрано <code>DistanceStrategy.MAX_INNER_PRODUCT</code>? Чи можна було б так зробити, якби ембединги не були нормалізовані?</li>
+<li>Знайдіть власне питання до документів, на якому BM25 знаходить правильний фрагмент вище, ніж семантичний пошук, і питання, на якому навпаки (розділ 4). Поясніть, чому так відбувається.</li>
+<li>Обчисліть "вручну" (за допомогою Python коду без використання допоміжних діб) бал RRF для фрагмента, що стоїть на 2-й позиції у векторному пошуку й на 5-й позиції в BM25 (розділ 5). Чому RRF використовує лише позиції, а не самі оцінки методів пошуку?</li>
+<li>Чому cross-encoder (розділ 6) застосовують лише до 20 кандидатів, а не до всіх фрагментів корпусу? Скільки проходів моделі знадобилося б на одне питання, щоб переранжувати весь корпус?</li>
+<li>Додайте до бенчмарку (розділ 7) три власні питання: одне з відповіддю, одне, що перефразовує наявне питання, і одне без відповіді в документах. Як змінилися метрики ретриву?</li>
+<li>Порівняйте метрики ретриву для чотирьох методів пошуку (розділ 7). Чому переранжування найсильніше впливає саме на hit@1?</li>
+<li>У розділі 9 суддею виступає та сама модель, що генерує відповіді. Які проблеми це може спричинити? Перевірте вручну вердикти судді для пʼяти відповідей і порівняйте зі своїми.</li>
+<li>Розгляньте неправильні відповіді в розділі 10 «Аналіз відмов». Для кожної визначте тип помилки: промах ретриву, помилка генерації, помилка судді чи неоднозначний еталон. Обґрунтуйте.</li>
+</ol>
+<hr>
+<h2>1. Власна RAG-система</h2>
+<p>Оберіть корпус документів, з якими ви або інші люди справді працюєте, і побудуйте над ним систему, що відповідає на питання з посиланням на джерело. Оцініть систему на власному наборі питань і проаналізуйте випадки, коли вона не змогла відповісти правильно.</p>
+<p>За основу коду можна взяти демо-ноутбуки <code>02_rag_from_scratch</code> і <code>03_rag_langchain_eval</code>, але корпус, набір питань і аналіз мають бути вашою роботою.</p>
+<h3>1.1. Корпус</h3>
+<p>Опишіть корпус і те, хто й навіщо ставитиме до нього питання. Вкажіть джерело, ліцензію, кількість документів, їхній формат і загальний обсяг. Поясніть, чому для цієї задачі потрібен саме RAG, а не промпт чи донавчання.</p>
+<p>Приклади ідей (можна обрати власну):</p>
+<ul>
+<li>власні конспекти чи нотатки з навчання;</li>
+<li>документація бібліотеки чи фреймворку, з яким ви працюєте;</li>
+<li>правила, положення чи інструкції університету або організації;</li>
+<li>база знань служби підтримки чи FAQ продукту;</li>
+<li>статті чи нормативні документи з певної галузі.</li>
+</ul>
+<h3>1.2. Бенчмарк</h3>
+<p>Складіть набір із 20–30 питань до корпусу до того, як почнете налаштовувати систему. Для кожного питання вкажіть правильну відповідь і документ (фрагмент), у якому вона міститься. Включіть питання різних типів, зокрема кілька питань, відповіді на які в корпусі немає.</p>
+<h3>1.3. Індексація</h3>
+<p>Оберіть модель ембедингів, спосіб розбиття документів на фрагменти та векторне сховище й обґрунтуйте вибір. Вкажіть розмір фрагмента, перекриття й кількість отриманих фрагментів.</p>
+<h3>1.4. Ретрив</h3>
+<p>Оцініть ретрив на бенчмарку: hit rate@k і MRR. Порівняйте щонайменше дві конфігурації (наприклад, різний розмір фрагмента, семантичний проти гібридного пошуку, з переранжуванням і без нього).</p>
+<h3>1.5. Генерація з цитуванням</h3>
+<p>Підключіть генеративну модель (локальну через OpenAI-сумісний ендпойнт з лабораторної 4 або через API). Система має відповідати з посиланням на джерело і відмовлятися відповідати, якщо відповіді в знайдених фрагментах немає. Оцініть на бенчмарку правильність відповідей і коректність цитування.</p>
+<h3>1.6. Аналіз відмов</h3>
+<p>Розберіть щонайменше п'ять випадків, коли система відповіла неправильно чи не відповіла. Для кожного визначте тип відмови (промах ретриву, галюцинація попри контекст, переповнення контексту, застарілі чи суперечливі джерела тощо) і запропонуйте, що можна змінити.</p>
+<h3>1.7. Демонстрація</h3>
+<p>Зробіть простий інтерфейс (CLI, Gradio, Streamlit чи вебсторінка), у якому можна поставити питання й побачити відповідь разом із джерелами.</p>
+<h3>1.8. Мій звіт:</h3>
+<ul>
+<li><strong>Корпус і чому потрібен RAG:</strong> ...</li>
+<li><strong>Бенчмарк:</strong> ...</li>
+<li><strong>Індексація (модель ембедингів, розбиття, сховище):</strong> ...</li>
+<li><strong>Результати ретриву для різних конфігурацій:</strong> ...</li>
+<li><strong>Генеративна модель і результати відповідей:</strong> ...</li>
+<li><strong>Аналіз відмов:</strong> ...</li>
+<li><strong>Висновок:</strong> ...</li>
+</ul>
+<hr>
+<h3>Як здавати лабу</h3>
+<p>У <a href="https://forms.gle/Z4qFM6m4vm9152Dd6">форму</a> здати посилання на <strong>публічний</strong> репозиторій, який містить:</p>
+<ol>
+<li><strong>Демо-ноутбуки з усіма виконаними пунктами.</strong> Відповіді до 0.1 додайте новими секціями до відповідних демо-ноутбуків: питання 1–10 — до <code>01_embeddings.ipynb</code>, 11–20 — до <code>02_rag_from_scratch.ipynb</code>, 21–30 — до <code>03_rag_langchain_eval.ipynb</code>.</li>
+<li><strong>Ноутбук власної RAG-системи</strong> <code>rag_project.ipynb</code> з виконаними клітинками, бенчмарком і звітом до 1.8 окремою секцією.</li>
+<li>Векторний індекс і ваги моделей у репозиторій <strong>не додавайте</strong>. Корпус додавайте, лише якщо це дозволяє його ліцензія; інакше вкажіть, звідки його завантажити.</li>
+<li>Структура файлів на репозиторії, <strong>точно дотримуйтесь, інакше не зарахується лаба</strong>:</li>
+</ol>
+<pre><code>/lab6/01_embeddings.ipynb
+/lab6/02_rag_from_scratch.ipynb
+/lab6/03_rag_langchain_eval.ipynb
+/lab6/rag_project.ipynb
+</code></pre>
+</div>
+<nav class="pager"><a href="https://fantkolja.github.io/ai-systems-lectures/labs/lab5/">← Лабораторна робота 5</a><span></span></nav>
+</main>
+
+
+</body></html>
