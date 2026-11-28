@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Помічник студента — Генератор карток і тестів (Local LLM)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 20px;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 190px;
+      resize: vertical;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
+    .dot.busy {
+      background: var(--accent);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .output {
+      white-space: pre-wrap;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 320px;
+      max-height: 520px;
+      overflow-y: auto;
+      font-size: 0.95rem;
+    }
+    .error-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      font-size: 0.88rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Помічник для навчання (Local LLM)</h1>
+    <p class="subtitle">
+      Генератор флеш-карток і тестів із конспекту лекції через локальний OpenAI-сумісний API (Ollama).
+    </p>
+
+    <div class="grid">
+      <!-- Ліва панель: налаштування та ввід -->
+      <div class="panel">
+        <label for="baseUrl">Адреса OpenAI-сумісного API</label>
+        <input id="baseUrl" type="text" value="http://localhost:11434/v1" />
+
+        <label for="modelName">Назва локальної моделі</label>
+        <input id="modelName" type="text" value="qwen2.5:1.5b" />
+
+        <label for="mode">Режим роботи</label>
+        <select id="mode">
+          <option value="flashcards">Флеш-картки (Питання → Відповідь)</option>
+          <option value="quiz">Тест для самоперевірки (4 варіанти)</option>
+          <option value="explain">Короткий конспект і головні тези</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label for="temperature">Temperature</label>
+            <input id="temperature" type="number" min="0" max="1.5" step="0.1" value="0.3" />
+          </div>
+          <div>
+            <label for="maxTokens">Макс. токенів</label>
+            <input id="maxTokens" type="number" min="64" max="2048" step="64" value="700" />
+          </div>
+          <div>
+            <label for="timeoutSec">Таймаут (сек)</label>
+            <input id="timeoutSec" type="number" min="10" max="300" step="10" value="90" />
+          </div>
+        </div>
+
+        <label for="notesInput">Текст конспекту або тема</label>
+        <textarea id="notesInput" placeholder="Вставте фрагмент конспекту лекції або тему українською..."></textarea>
+
+        <div class="actions">
+          <button id="runBtn">Згенерувати</button>
+          <button id="stopBtn" class="danger" disabled>Зупинити</button>
+          <button id="sampleBtn" class="secondary">Приклад конспекту</button>
+        </div>
+
+        <div class="status">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Готово до роботи</span>
+        </div>
+        <div id="errorBox" class="error-box"></div>
+      </div>
+
+      <!-- Права панель: результат зі стрімінгом -->
+      <div class="panel">
+        <label>Відповідь моделі (Streaming)</label>
+        <div id="output" class="output">Тут з'явиться результат генерації...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPTS = {
+      flashcards:
+        "Ти — помічник студента. На основі наданого конспекту створи 5 чітких флеш-карток українською мовою для підготовки до іспиту.\n" +
+        "Формат кожної картки:\n" +
+        "Картка N:\nПитання: ...\nВідповідь: ...\n\n" +
+        "Не вигадуй фактів, яких немає в конспекті, відповідай стисло і точно.",
+      quiz:
+        "Ти — викладач. Створи 4 тестові питання з 4 варіантами відповіді (A, B, C, D) українською мовою строго за текстом конспекту.\n" +
+        "Наприкінці кожного питання вкажи: Правильна відповідь: <літера> — <коротке пояснення>.",
+      explain:
+        "Ти — асистент для навчання. Зроби структурований конспект українською мовою: 1) головна ідея (2 речення), 2) 5 ключових тез, 3) 3 терміни з визначеннями."
+    };
+
+    const SAMPLE_TEXT =
+      "Квантизація мовних моделей — це зменшення точності представлення ваг моделі (наприклад, з 16-бітного FP16 до 4-бітного INT4). " +
+      "Головна мета квантизації — зменшити обсяг відеопам'яті (VRAM) та прискорити генерацію токенів, оскільки генерація зазвичай обмежена пропускною здатністю пам'яті (memory-bandwidth bound). " +
+      "При переході з FP16 на 4-бітну квантизацію Q4_K_M розмір ваг зменшується приблизно в 3.5–4 рази, а якість (перплексія) падає дуже незначно. " +
+      "Натомість екстремальна 2-бітна квантизація (INT2) часто призводить до втрати зв'язності тексту та повторів.";
+
+    const baseUrlEl = document.getElementById("baseUrl");
+    const modelNameEl = document.getElementById("modelName");
+    const modeEl = document.getElementById("mode");
+    const temperatureEl = document.getElementById("temperature");
+    const maxTokensEl = document.getElementById("maxTokens");
+    const timeoutSecEl = document.getElementById("timeoutSec");
+    const notesEl = document.getElementById("notesInput");
+    const outputEl = document.getElementById("output");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const errorBox = document.getElementById("errorBox");
+    const runBtn = document.getElementById("runBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+
+    let controller = null;
+
+    function setStatus(state, msg) {
+      statusDot.className = "dot " + state;
+      statusText.textContent = msg;
+    }
+
+    function showError(msg) {
+      errorBox.style.display = "block";
+      errorBox.textContent = msg;
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    sampleBtn.addEventListener("click", () => {
+      notesEl.value = SAMPLE_TEXT;
+    });
+
+    stopBtn.addEventListener("click", () => {
+      if (controller) {
+        controller.abort();
+        setStatus("", "Генерацію зупинено користувачем");
+      }
+    });
+
+    runBtn.addEventListener("click", async () => {
+      clearError();
+      const notes = notesEl.value.trim();
+      if (!notes) {
+        showError("Вставте текст конспекту або натисніть «Приклад конспекту».");
+        return;
+      }
+
+      const baseUrl = baseUrlEl.value.trim().replace(/\/+$/, "");
+      const model = modelNameEl.value.trim();
+      const temperature = parseFloat(temperatureEl.value) || 0.3;
+      const maxTokens = Math.min(Math.max(parseInt(maxTokensEl.value, 10) || 700, 64), 2048);
+      const timeoutMs = (parseInt(timeoutSecEl.value, 10) || 90) * 1000;
+      const systemPrompt = SYSTEM_PROMPTS[modeEl.value];
+
+      controller = new AbortController();
+      const timer = setTimeout(() => controller.abort("timeout"), timeoutMs);
+
+      runBtn.disabled = true;
+      stopBtn.disabled = false;
+      outputEl.textContent = "";
+      setStatus("busy", "Підключення до локальної моделі...");
+
+      const t0 = performance.now();
+      let tokenChunks = 0;
+
+      try {
+        const resp = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            model,
+            stream: true,
+            temperature,
+            max_tokens: maxTokens,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: notes }
+            ]
+          })
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(`Сервер повернув помилку HTTP ${resp.status}: ${errText || resp.statusText}`);
+        }
+
+        if (!resp.body) {
+          throw new Error("Сервер повернув порожню відповідь без потоку даних.");
+        }
+
+        setStatus("busy", "Модель генерує відповідь...");
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const dataStr = trimmed.slice(5).trim();
+            if (dataStr === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(dataStr);
+              const delta = parsed?.choices?.[0]?.delta?.content;
+              if (delta) {
+                outputEl.textContent += delta;
+                tokenChunks++;
+                outputEl.scrollTop = outputEl.scrollHeight;
+              }
+            } catch {
+              // Ігноруємо неповний JSON-рядок у буфері
+            }
+          }
+        }
+
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+        if (!outputEl.textContent.trim()) {
+          throw new Error("Модель повернула порожню відповідь.");
+        }
+        setStatus("ok", `Готово за ${elapsed} с (${tokenChunks} фрагментів)`);
+      } catch (err) {
+        if (err.name === "AbortError") {
+          if (controller.signal.reason === "timeout") {
+            showError("Перевищено час очікування відповіді (таймаут). Спробуйте зменшити текст або збільшити таймаут.");
+            setStatus("err", "Таймаут");
+          }
+        } else if (err instanceof TypeError) {
+          showError(
+            "Не вдалося з'єднатися з локальним сервером. Перевірте, що Ollama запущена (ollama serve) " +
+            "і дозволено CORS (OLLAMA_ORIGINS=*), а адреса API правильна."
+          );
+          setStatus("err", "Сервер недоступний");
+        } else {
+          showError(err.message || "Невідома помилка під час генерації.");
+          setStatus("err", "Помилка");
+        }
+      } finally {
+        clearTimeout(timer);
+        runBtn.disabled = false;
+        stopBtn.disabled = true;
+        controller = null;
+      }
+    });
+  </script>
+</body>
+</html>
